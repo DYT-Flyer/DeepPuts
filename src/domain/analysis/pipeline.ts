@@ -112,6 +112,7 @@ export class AnalysisOrchestrator {
               ...(result.severity ? { severity: result.severity } : {}),
               ...(result.sourceQuality ? { sourceQuality: result.sourceQuality } : {}),
               ...(result.industry ? { industry: result.industry } : {}),
+              ...(result.uncertaintyNotes ? { uncertaintyNotes: result.uncertaintyNotes } : {}),
             },
             update: {
               bearThesis: result.bearThesis,
@@ -130,6 +131,7 @@ export class AnalysisOrchestrator {
               ...(result.severity ? { severity: result.severity } : {}),
               ...(result.sourceQuality ? { sourceQuality: result.sourceQuality } : {}),
               ...(result.industry ? { industry: result.industry } : {}),
+              ...(result.uncertaintyNotes ? { uncertaintyNotes: result.uncertaintyNotes } : {}),
             },
           });
         }

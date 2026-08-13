@@ -25,6 +25,8 @@ export interface AnalysisResult {
   severity?: "low" | "medium" | "high" | "critical";
   sourceQuality?: "primary" | "secondary" | "aggregated";
   industry?: string | null;
+  // Populated when a strong (>=7) initial score triggers gap-filling research
+  uncertaintyNotes?: string;
 }
 
 export interface OpportunityItem {
