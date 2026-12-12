@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { parseBody } from "@/lib/validation/parse";
 import { CommentCreateSchema } from "@/lib/validation/schemas";
+import { COMMENT_USER_SELECT } from "@/lib/comments";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function GET(req: NextRequest) {
@@ -12,12 +13,12 @@ export async function GET(req: NextRequest) {
   const comments = await prisma.comment.findMany({
     where: { analysisId, parentId: null },
     include: {
-      user: { select: { id: true, name: true, email: true } },
+      user: { select: COMMENT_USER_SELECT },
       replies: {
         include: {
-          user: { select: { id: true, name: true, email: true } },
+          user: { select: COMMENT_USER_SELECT },
           replies: {
-            include: { user: { select: { id: true, name: true, email: true } } },
+            include: { user: { select: COMMENT_USER_SELECT } },
             orderBy: { createdAt: "asc" },
           },
         },
@@ -48,9 +49,9 @@ export async function POST(req: NextRequest) {
       ...(parentId ? { parentId } : {}),
     },
     include: {
-      user: { select: { id: true, name: true, email: true } },
+      user: { select: COMMENT_USER_SELECT },
       replies: {
-        include: { user: { select: { id: true, name: true, email: true } } },
+        include: { user: { select: COMMENT_USER_SELECT } },
         orderBy: { createdAt: "asc" },
       },
     },
@@ -76,7 +77,7 @@ export async function DELETE(req: NextRequest) {
 
 type PrismaComment = {
   id: string; content: string; createdAt: Date; parentId: string | null;
-  user: { id: string; name: string | null; email: string };
+  user: { id: string; name: string | null };
   replies?: PrismaComment[];
 };
 

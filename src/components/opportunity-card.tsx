@@ -1,29 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { Lock } from "lucide-react";
 import { ConvictionBadge } from "./conviction-badge";
 import { SignalBadge } from "./signal-badge";
 import { VoteButtons } from "./social/vote-buttons";
+import { LockedCard } from "./locked-card";
 import { TickerTrends } from "./ticker-trends";
 import type { OpportunityItem } from "@/types";
 import { useRouter } from "next/navigation";
 import { formatCatalyst, getDomain } from "@/lib/utils";
-import { useSession } from "next-auth/react";
-
-const FREE_CARD_LIMIT = 3;
 
 interface Props {
   item: OpportunityItem;
   loggedIn?: boolean;
-  index?: number;
 }
 
-export function OpportunityCard({ item, loggedIn, index }: Props) {
+export function OpportunityCard({ item, loggedIn }: Props) {
   const router = useRouter();
-  const { data: session } = useSession();
-  const isPro = (session?.user as any)?.tier === "PRO";
-  const isLocked = !isPro && (index ?? 0) >= FREE_CARD_LIMIT;
+
+  if (item.locked) return <LockedCard loggedIn={loggedIn} />;
+
   const age = formatAge(item.event.publishedAt);
   const domain = getDomain(item.event.articleUrl);
 
@@ -113,32 +109,6 @@ export function OpportunityCard({ item, loggedIn, index }: Props) {
           </div>
         </div>
       </div>
-      {isLocked && (
-        <div
-          style={{
-            position: "absolute", inset: 0, zIndex: 20,
-            borderRadius: "12px",
-            backdropFilter: "blur(8px)",
-            WebkitBackdropFilter: "blur(8px)",
-            background: "rgba(10, 10, 10, 0.7)",
-            display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "8px",
-          }}
-          onClick={e => e.stopPropagation()}
-        >
-          <Lock size={14} style={{ color: "var(--text-3)" }} />
-          <p className="text-xs" style={{ color: "var(--text-2)" }}>
-            {loggedIn ? "PRO members only" : "Sign in for full access"}
-          </p>
-          <Link
-            href={loggedIn ? "/pricing" : "/login"}
-            className="text-xs px-3 py-1.5 rounded-lg font-medium"
-            style={{ background: "#f43f5e", color: "#fff" }}
-            onClick={e => e.stopPropagation()}
-          >
-            {loggedIn ? "Upgrade to PRO" : "Sign In"}
-          </Link>
-        </div>
-      )}
     </div>
   );
 }

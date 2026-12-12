@@ -2,6 +2,7 @@ import { decodeHtmlEntities } from "@/lib/html-text";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { isProUser, thesisPreview } from "@/lib/access";
 
 export async function GET() {
   const session = await auth();
@@ -69,6 +70,9 @@ export async function GET() {
   const voteMap = new Map((voteSums as Array<{ analysisId: string; _sum: { value: number | null } }>).map((v) => [v.analysisId, v._sum.value ?? 0]));
   const userVoteMap = new Map((userVotes as Array<{ analysisId: string; value: number }>).map((v) => [v.analysisId, v.value as 1 | -1]));
 
+  // The front page is the free showcase: every card is open, but as a preview
+  const isPro = await isProUser(session?.user?.id);
+
   return NextResponse.json({
     stats: {
       totalEvents,
@@ -83,7 +87,7 @@ export async function GET() {
       id: a.id,
       convictionScore: a.convictionScore,
       signalType: a.signalType,
-      bearThesis: a.bearThesis,
+      bearThesis: thesisPreview(a.bearThesis, isPro),
       affectedTickers: JSON.parse(a.affectedTickers) as string[],
       sector: a.sector,
       catalystDate: a.catalystDate?.toISOString() || null,

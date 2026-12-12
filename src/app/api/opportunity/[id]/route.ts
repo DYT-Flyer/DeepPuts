@@ -2,6 +2,8 @@ import { decodeHtmlEntities, excerpt, htmlToText } from "@/lib/html-text";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { isProUser } from "@/lib/access";
+import { COMMENT_USER_SELECT } from "@/lib/comments";
 
 export async function GET(
   req: NextRequest,
@@ -17,12 +19,12 @@ export async function GET(
       comments: {
         where: { parentId: null },
         include: {
-          user: { select: { id: true, name: true, email: true } },
+          user: { select: COMMENT_USER_SELECT },
           replies: {
             include: {
-              user: { select: { id: true, name: true, email: true } },
+              user: { select: COMMENT_USER_SELECT },
               replies: {
-                include: { user: { select: { id: true, name: true, email: true } } },
+                include: { user: { select: COMMENT_USER_SELECT } },
                 orderBy: { createdAt: "asc" },
               },
             },
@@ -36,11 +38,12 @@ export async function GET(
 
   if (!analysis) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const [voteAgg, userVoteRow] = await Promise.all([
+  const [voteAgg, userVoteRow, isPro] = await Promise.all([
     prisma.vote.aggregate({ where: { analysisId: id }, _sum: { value: true } }),
     session?.user?.id
       ? prisma.vote.findUnique({ where: { userId_analysisId: { userId: session.user.id, analysisId: id } }, select: { value: true } })
       : null,
+    isProUser(session?.user?.id),
   ]);
 
   const a = analysis as typeof analysis & {
@@ -57,20 +60,22 @@ export async function GET(
 
   return NextResponse.json({
     id: a.id,
-    bearThesis: a.bearThesis,
+    // Non-Pro viewers get the headline, prices and discussion, but not the analysis
+    locked: !isPro,
+    bearThesis: isPro ? a.bearThesis : null,
     convictionScore: a.convictionScore,
     signalType: a.signalType,
     affectedTickers: JSON.parse(a.affectedTickers) as string[],
     sector: a.sector,
     industry: a.industry ?? null,
-    catalystDate: a.catalystDate?.toISOString() || null,
+    catalystDate: isPro ? a.catalystDate?.toISOString() ?? null : null,
     createdAt: a.createdAt.toISOString(),
     voteScore: voteAgg._sum.value ?? 0,
     userVote: (userVoteRow?.value ?? 0) as 1 | -1 | 0,
-    keyRisks: a.keyRisks ? (JSON.parse(a.keyRisks) as string[]) : null,
-    counterArgs: a.counterArgs ? (JSON.parse(a.counterArgs) as string[]) : null,
+    keyRisks: isPro && a.keyRisks ? (JSON.parse(a.keyRisks) as string[]) : null,
+    counterArgs: isPro && a.counterArgs ? (JSON.parse(a.counterArgs) as string[]) : null,
     confidenceLabel: a.confidenceLabel ?? null,
-    timeHorizon: a.timeHorizon ?? null,
+    timeHorizon: isPro ? a.timeHorizon ?? null : null,
     severity: a.severity ?? null,
     sourceQuality: a.sourceQuality ?? null,
     promptVersion: a.promptVersion ?? null,
@@ -94,8 +99,8 @@ export async function GET(
 
 type PrismaComment = {
   id: string; content: string; createdAt: Date; parentId: string | null;
-  user: { id: string; name: string | null; email: string };
-  replies: PrismaComment[];
+  user: { id: string; name: string | null };
+  replies?: PrismaComment[]; // not loaded at the deepest level
 };
 
 function serializeComment(c: PrismaComment): object {
@@ -104,6 +109,6 @@ function serializeComment(c: PrismaComment): object {
     content: c.content,
     createdAt: c.createdAt.toISOString(),
     user: c.user,
-    replies: c.replies.map(serializeComment),
+    replies: (c.replies ?? []).map(serializeComment),
   };
 }

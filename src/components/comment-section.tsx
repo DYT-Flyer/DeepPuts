@@ -1,5 +1,6 @@
 "use client";
 
+import { commentAuthorName } from "@/lib/comments";
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { Flag } from "lucide-react";
@@ -9,7 +10,7 @@ interface Comment {
   id: string;
   content: string;
   createdAt: string;
-  user: { id: string; name: string | null; email: string };
+  user: { id: string; name: string | null };
 }
 
 interface Props {
@@ -81,7 +82,7 @@ export function CommentSection({ analysisId, open }: Props) {
   }
 
   function displayName(user: Comment["user"]) {
-    return user.name || user.email.split("@")[0];
+    return commentAuthorName(user);
   }
 
   if (!open) return null;

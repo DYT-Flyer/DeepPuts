@@ -3,7 +3,7 @@
 import { useState, useEffect, use } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
-import { ExternalLink, ArrowLeft } from "lucide-react";
+import { ExternalLink, ArrowLeft, Lock } from "lucide-react";
 import { Nav } from "@/components/nav";
 import { ConvictionBadge } from "@/components/conviction-badge";
 import { SignalBadge } from "@/components/signal-badge";
@@ -12,18 +12,21 @@ import { OpportunityCard } from "@/components/opportunity-card";
 import { STATUS_LABELS, type ThesisStatus } from "@/lib/performance/calculator";
 import type { OpportunityItem, SignalType } from "@/types";
 import { getDomain } from "@/lib/utils";
+import { commentAuthorName } from "@/lib/comments";
+import { UnlockPrompt } from "@/components/locked-card";
 
 interface Comment {
   id: string;
   content: string;
   createdAt: string;
-  user: { id: string; name: string | null; email: string };
+  user: { id: string; name: string | null };
   replies: Comment[];
 }
 
 interface OpportunityDetail {
   id: string;
-  bearThesis: string;
+  locked: boolean;
+  bearThesis: string | null;
   convictionScore: number;
   signalType: string;
   affectedTickers: string[];
@@ -146,7 +149,7 @@ export default function OpportunityPage({ params }: { params: Promise<{ id: stri
   }
 
   function displayName(user: Comment["user"]) {
-    return user.name || user.email.split("@")[0];
+    return commentAuthorName(user);
   }
 
   return (
@@ -212,7 +215,17 @@ export default function OpportunityPage({ params }: { params: Promise<{ id: stri
               {/* Bear thesis */}
               <div className="rounded-lg p-4 mb-4" style={{ background: "rgba(244,63,94,0.04)", border: "1px solid rgba(244,63,94,0.12)" }}>
                 <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color: "#f43f5e" }}>Bear Thesis</p>
-                <p className="text-sm leading-relaxed" style={{ color: "#fff" }}>{data.bearThesis}</p>
+                {data.locked ? (
+                  <div className="flex flex-col items-center gap-3 py-6 text-center">
+                    <Lock size={16} style={{ color: "var(--text-3)" }} />
+                    <p className="text-sm" style={{ color: "#fff" }}>
+                      The full bear thesis, key risks and bull case are for Pro members.
+                    </p>
+                    <UnlockPrompt loggedIn={!!session} />
+                  </div>
+                ) : (
+                  <p className="text-sm leading-relaxed" style={{ color: "#fff" }}>{data.bearThesis}</p>
+                )}
               </div>
 
               {/* Key risks */}

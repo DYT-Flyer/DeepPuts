@@ -2,6 +2,7 @@ import { decodeHtmlEntities } from "@/lib/html-text";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { gateOpportunities, isProUser } from "@/lib/access";
 import type { OpportunityItem } from "@/types";
 
 export async function GET(
@@ -79,5 +80,5 @@ export async function GET(
     };
   });
 
-  return NextResponse.json({ symbol: upper, items });
+  return NextResponse.json({ symbol: upper, items: gateOpportunities(items, await isProUser(userId)) });
 }

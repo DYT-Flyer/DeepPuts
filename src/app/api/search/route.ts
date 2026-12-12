@@ -2,6 +2,7 @@ import { decodeHtmlEntities } from "@/lib/html-text";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { gateOpportunities, isProUser } from "@/lib/access";
 import type { SignalType } from "@/types";
 
 export async function GET(req: NextRequest) {
@@ -156,5 +157,5 @@ export async function GET(req: NextRequest) {
     .slice(0, 5)
     .map(e => e[0]);
 
-  return NextResponse.json({ opportunities, events: rawEvents, tickers: suggestedTickers });
+  return NextResponse.json({ opportunities: gateOpportunities(opportunities, await isProUser(userId)), events: rawEvents, tickers: suggestedTickers });
 }

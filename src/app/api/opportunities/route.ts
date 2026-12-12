@@ -2,6 +2,7 @@ import { decodeHtmlEntities } from "@/lib/html-text";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { gateOpportunities, isProUser, parseOffset } from "@/lib/access";
 import { computeCompositeScore } from "@/lib/scoring/composite";
 import type { OpportunityItem } from "@/types";
 
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest) {
   const assetClass = searchParams.get("assetClass");
   const minScore = parseInt(searchParams.get("minScore") || "1", 10);
   const limit = parseInt(searchParams.get("limit") || "50", 10);
-  const offset = parseInt(searchParams.get("offset") || "0", 10);
+  const offset = parseOffset(searchParams.get("offset"));
   const sortBy = searchParams.get("sortBy") || "score"; // "score" | "votes" | "recent" | "composite" | "popular"
   const needsClientSort = sortBy === "votes" || sortBy === "composite" || sortBy === "popular";
 
@@ -99,5 +100,5 @@ export async function GET(req: NextRequest) {
     items = items.slice(offset, offset + Math.min(limit, 100));
   }
 
-  return NextResponse.json(items);
+  return NextResponse.json(gateOpportunities(items, await isProUser(userId), offset));
 }

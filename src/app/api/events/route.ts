@@ -2,6 +2,7 @@ import { decodeHtmlEntities } from "@/lib/html-text";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { gateEvents, isProUser, parseOffset } from "@/lib/access";
 import type { EventFeedItem, SignalType } from "@/types";
 
 export async function GET(req: NextRequest) {
@@ -9,7 +10,7 @@ export async function GET(req: NextRequest) {
 
   const { searchParams } = req.nextUrl;
   const limit = parseInt(searchParams.get("limit") || "50", 10);
-  const offset = parseInt(searchParams.get("offset") || "0", 10);
+  const offset = parseOffset(searchParams.get("offset"));
   const assetClass = searchParams.get("assetClass");
 
   const events = await prisma.rawEvent.findMany({
@@ -56,5 +57,5 @@ export async function GET(req: NextRequest) {
       : null,
   }));
 
-  return NextResponse.json(items);
+  return NextResponse.json(gateEvents(items, await isProUser(session?.user?.id), offset));
 }

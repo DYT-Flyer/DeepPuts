@@ -31,6 +31,7 @@ export interface AnalysisResult {
 
 export interface OpportunityItem {
   id: string;
+  locked?: boolean; // content withheld by the server (viewer is not Pro)
   bearThesis: string;
   convictionScore: number;
   signalType: SignalType;
@@ -54,6 +55,7 @@ export interface OpportunityItem {
 
 export interface EventFeedItem {
   id: string;
+  locked?: boolean; // content withheld by the server (viewer is not Pro)
   headline: string;
   summary: string | null;
   publishedAt: string;

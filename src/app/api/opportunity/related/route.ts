@@ -2,7 +2,8 @@ import { decodeHtmlEntities } from "@/lib/html-text";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
-import type { SignalType } from "@/types";
+import { gateOpportunities, isProUser } from "@/lib/access";
+import type { OpportunityItem, SignalType } from "@/types";
 
 export async function GET(req: NextRequest) {
   const session = await auth();
@@ -36,8 +37,7 @@ export async function GET(req: NextRequest) {
   const voteMap = new Map((voteSums as Array<{ analysisId: string; _sum: { value: number | null } }>).map((v) => [v.analysisId, v._sum.value ?? 0]));
   const userVoteMap = new Map((userVotes as Array<{ analysisId: string; value: number }>).map((v) => [v.analysisId, v.value as 1 | -1]));
 
-  return NextResponse.json(
-    analyses.map((a) => ({
+  const items: OpportunityItem[] = analyses.map((a) => ({
       id: a.id,
       convictionScore: a.convictionScore,
       signalType: a.signalType as SignalType,
@@ -50,11 +50,15 @@ export async function GET(req: NextRequest) {
       voteScore: voteMap.get(a.id) ?? 0,
       userVote: (userVoteMap.get(a.id) ?? 0) as 1 | -1 | 0,
       event: {
+        id: a.canonicalEvent.id,
         headline: decodeHtmlEntities(a.canonicalEvent.primaryHeadline),
         publishedAt: a.canonicalEvent.firstSeenAt.toISOString(),
-        assetClass: a.canonicalEvent.assetClass,
+        assetClass: a.canonicalEvent.assetClass as "stock" | "crypto",
+        summary: null,
+        source: "polygon_news",
         articleUrl: null,
       },
-    }))
-  );
+    }));
+
+  return NextResponse.json(gateOpportunities(items, await isProUser(session?.user?.id)));
 }

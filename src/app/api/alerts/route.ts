@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
         convictionScore: a.convictionScore,
         signalType: a.signalType,
         timeHorizon: a.timeHorizon,
-        eventUrl: `/opportunities/${a.canonicalEventId}`,
+        eventUrl: `/opportunity/${a.id}`,
       };
     });
 
