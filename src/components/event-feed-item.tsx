@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ConvictionBadge } from "./conviction-badge";
 import { SignalBadge } from "./signal-badge";
 import { VoteButtons } from "./social/vote-buttons";
-import { CardPerformance } from "./card-performance";
+import { TickerTrends } from "./ticker-trends";
 import { getDomain, formatAge } from "@/lib/utils";
 import type { EventFeedItem } from "@/types";
 import { useSession } from "next-auth/react";
@@ -51,18 +51,18 @@ export function EventFeedRow({ item, loggedIn, index }: Props) {
           </span>
         )}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="w-full truncate leading-snug">
+          <div className="w-full line-clamp-2 leading-snug">
             {item.articleUrl ? (
               <>
                 <a href={item.articleUrl} target="_blank" rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="text-sm font-medium transition-colors hover:underline inline-flex items-center gap-1.5"
+                  className="text-sm font-medium transition-colors hover:underline"
                   style={{ color: "var(--text)" }}
                   onMouseEnter={e => (e.currentTarget.style.color = "var(--red)")}
                   onMouseLeave={e => (e.currentTarget.style.color = "var(--text)")}
                 >
                   {item.headline}
-                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, opacity: 0.5 }}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: "inline", marginLeft: "6px", opacity: 0.5 }}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
                 </a>
                 {getDomain(item.articleUrl) && (
                   <>
@@ -93,32 +93,16 @@ export function EventFeedRow({ item, loggedIn, index }: Props) {
         </div>
       )}
 
+      <TickerTrends
+        tickers={displayTickers}
+        opportunityId={item.analysis?.id}
+        pubDate={item.publishedAt}
+        assetClass={item.assetClass}
+      />
+
       <div className="flex items-center gap-2 mt-3 flex-wrap">
         {item.analysis && <SignalBadge type={item.analysis.signalType} size="sm" />}
         <span className="text-xs capitalize" style={{ color: "#888" }}>{item.assetClass}</span>
-        {displayTickers.slice(0, 5).map((t) => (
-          <span key={t} className="flex items-center gap-1.5">
-            <span style={{ color: "#444" }}>·</span>
-            <Link
-              href={`/ticker/${t.replace("X:", "").replace("USD", "")}`}
-              className="text-xs font-mono transition-colors"
-              onClick={(e) => e.stopPropagation()}
-              style={{ color: "#aaa" }}
-              onMouseEnter={e => (e.currentTarget.style.color = "#fff")}
-              onMouseLeave={e => (e.currentTarget.style.color = "#aaa")}
-            >
-              {t}
-            </Link>
-          </span>
-        ))}
-        {displayTickers.length > 0 && (
-          <CardPerformance 
-            opportunityId={item.analysis?.id} 
-            tickers={displayTickers}
-            pubDate={item.publishedAt}
-            assetClass={item.assetClass}
-          />
-        )}
         {item.analysis && (
           <>
             <span style={{ flex: 1 }} />

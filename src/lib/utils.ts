@@ -9,8 +9,8 @@ export function formatCatalyst(isoDate: string): { label: string; urgent: boolea
   const diff = new Date(isoDate).getTime() - Date.now();
   const days = Math.round(diff / (1000 * 60 * 60 * 24));
   if (days === 0) return { label: "catalyst today", urgent: true };
-  if (days > 0 && days <= 30) return { label: `in ${days}d`, urgent: days <= 7 };
-  if (days < 0 && days >= -30) return { label: `${Math.abs(days)}d ago`, urgent: false };
+  if (days > 0 && days <= 30) return { label: `catalyst in ${days}d`, urgent: days <= 7 };
+  if (days < 0 && days >= -30) return { label: `catalyst ${Math.abs(days)}d ago`, urgent: false };
   return null;
 }
 

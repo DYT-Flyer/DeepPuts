@@ -5,7 +5,7 @@ import { Lock } from "lucide-react";
 import { ConvictionBadge } from "./conviction-badge";
 import { SignalBadge } from "./signal-badge";
 import { VoteButtons } from "./social/vote-buttons";
-import { CardPerformance } from "./card-performance";
+import { TickerTrends } from "./ticker-trends";
 import type { OpportunityItem } from "@/types";
 import { useRouter } from "next/navigation";
 import { formatCatalyst, getDomain } from "@/lib/utils";
@@ -47,7 +47,7 @@ export function OpportunityCard({ item, loggedIn, index }: Props) {
         <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", marginBottom: "4px" }}>
           <ConvictionBadge score={item.convictionScore} size="sm" />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="w-full truncate leading-snug">
+            <div className="w-full line-clamp-2 leading-snug">
               {item.event.articleUrl ? (
                 <>
                   <a href={item.event.articleUrl} target="_blank" rel="noopener noreferrer"
@@ -82,6 +82,7 @@ export function OpportunityCard({ item, loggedIn, index }: Props) {
             {item.bearThesis}
           </p>
         </div>
+        <TickerTrends tickers={item.affectedTickers} opportunityId={item.id} />
         <div className="flex items-center gap-2 mt-3 flex-wrap">
           <SignalBadge type={item.signalType} size="sm" />
           {catalyst && (
@@ -92,19 +93,6 @@ export function OpportunityCard({ item, loggedIn, index }: Props) {
                 border: `1px solid ${catalyst.urgent ? "rgba(245,158,11,0.25)" : "rgba(255,255,255,0.08)"}`,
               }}
             >{catalyst.label}</span>
-          )}
-          {item.affectedTickers.slice(0, 4).map((t) => (
-            <span key={t} className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-              <span style={{ color: "#2a2a2a" }}>·</span>
-              <Link href={`/ticker/${t}`} className="text-xs font-mono transition-colors"
-                style={{ color: "#aaa" }}
-                onMouseEnter={e => (e.currentTarget.style.color = "#fff")}
-                onMouseLeave={e => (e.currentTarget.style.color = "#aaa")}
-              >{t}</Link>
-            </span>
-          ))}
-          {item.affectedTickers.length > 0 && (
-            <CardPerformance opportunityId={item.id} />
           )}
           <span style={{ flex: 1 }} />
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }} onClick={(e) => e.stopPropagation()}>
