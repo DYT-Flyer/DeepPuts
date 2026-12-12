@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Put titles in <head> for every visitor, so all crawlers and link previews see them
+  htmlLimitedBots: /.*/,
   serverExternalPackages: ["@prisma/client"],
   async redirects() {
     return [

@@ -178,7 +178,7 @@ export default function OpportunityPage({ params }: { params: Promise<{ id: stri
                 <ConvictionBadge score={data.convictionScore} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   {data.event.articleUrl ? (
-                    <div className="leading-snug">
+                    <h1 className="leading-snug">
                       <a href={data.event.articleUrl} target="_blank" rel="noopener noreferrer"
                         className="text-base font-semibold transition-colors hover:underline inline"
                         style={{ color: "#fff" }}
@@ -198,9 +198,9 @@ export default function OpportunityPage({ params }: { params: Promise<{ id: stri
                           </span>
                         </>
                       )}
-                    </div>
+                    </h1>
                   ) : (
-                    <p className="text-base font-semibold leading-snug" style={{ color: "#fff" }}>{data.event.headline}</p>
+                    <h1 className="text-base font-semibold leading-snug" style={{ color: "#fff" }}>{data.event.headline}</h1>
                   )}
                 </div>
                 

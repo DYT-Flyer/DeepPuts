@@ -10,7 +10,7 @@ import { MAX_TICKERS_PER_THESIS } from "@/lib/performance/update";
 import { getTrackRecord, SCORE_BANDS, summarize, type HorizonStats, type TrackedThesis } from "@/lib/performance/track-record";
 
 export const metadata: Metadata = {
-  title: "Track Record — DeepPuts",
+  title: "Track Record",
   description: "How every DeepPuts bear thesis performed after 1, 5 and 30 days, including the misses, compared with the S&P 500.",
 };
 
