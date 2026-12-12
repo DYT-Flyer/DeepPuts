@@ -219,7 +219,7 @@ export default function OpportunityPage({ params }: { params: Promise<{ id: stri
               {data.keyRisks && data.keyRisks.length > 0 && (
                 <div className="rounded-lg p-4 mb-4" style={{ background: "rgba(244,63,94,0.02)", border: "1px solid rgba(244,63,94,0.08)" }}>
                   <p className="text-xs font-semibold uppercase tracking-widest mb-2.5" style={{ color: "#f43f5e" }}>Key Risks</p>
-                  <ul className="space-y-1.5">
+                  <ul className="list-disc pl-5 space-y-1.5">
                     {data.keyRisks.map((risk, i) => (
                       <li key={i} className="text-sm leading-snug" style={{ color: "#fff" }}>
                         {risk}
@@ -278,7 +278,7 @@ export default function OpportunityPage({ params }: { params: Promise<{ id: stri
             {data.counterArgs && data.counterArgs.length > 0 && (
               <div className="rounded-xl p-4" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
                 <p className="text-xs font-semibold uppercase tracking-widest mb-2.5" style={{ color: "#34d399" }}>Bull Case / Counterarguments</p>
-                <ul className="space-y-1.5">
+                <ul className="list-disc pl-5 space-y-1.5">
                   {data.counterArgs.map((arg, i) => (
                     <li key={i} className="text-sm leading-snug" style={{ color: "#fff" }}>
                       {arg}

@@ -97,7 +97,7 @@ export default function EventsPage() {
         </div>
 
         {/* Feed */}
-        <div className="overflow-hidden">
+        <div className="overflow-x-clip">
           {loading && items.length === 0 ? (
             <div className="space-y-3">
               {Array.from({ length: 8 }).map((_, i) => (
@@ -113,7 +113,7 @@ export default function EventsPage() {
             <>
               {groupByDay(items).map(({ label, events }) => (
                 <div key={label} className="mb-6">
-                  <div className="py-2 flex items-center gap-3 sticky top-14 z-10 mb-2"
+                  <div className="py-2 flex items-center gap-3 sticky top-20 z-10 mb-2"
                     style={{ backdropFilter: "blur(8px)", background: "rgba(0,0,0,0.5)" }}>
                     <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--text-3)" }}>{label}</span>
                     <span className="text-xs font-mono px-1.5 py-0.5 rounded" style={{ background: "var(--surface-2)", color: "#555", border: "1px solid var(--border)" }}>
