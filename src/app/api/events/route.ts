@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from "@/lib/html-text";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
 
   const items: EventFeedItem[] = events.map((e) => ({
     id: e.id,
-    headline: e.headline,
+    headline: decodeHtmlEntities(e.headline),
     summary: e.summary,
     publishedAt: e.publishedAt.toISOString(),
     assetClass: e.assetClass as "stock" | "crypto",

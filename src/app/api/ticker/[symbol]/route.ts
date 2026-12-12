@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from "@/lib/html-text";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
@@ -66,7 +67,7 @@ export async function GET(
       userVote,
       event: {
         id: a.canonicalEvent.id,
-        headline: a.canonicalEvent.primaryHeadline,
+        headline: decodeHtmlEntities(a.canonicalEvent.primaryHeadline),
         summary: a.canonicalEvent.summary,
         publishedAt: a.canonicalEvent.firstSeenAt.toISOString(),
         assetClass: a.canonicalEvent.assetClass as "stock" | "crypto",

@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from "@/lib/html-text";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
@@ -39,7 +40,7 @@ export async function GET() {
       analysis: {
         id: c.analysis.id,
         convictionScore: c.analysis.convictionScore,
-        headline: c.analysis.canonicalEvent.primaryHeadline,
+        headline: decodeHtmlEntities(c.analysis.canonicalEvent.primaryHeadline),
       },
     })),
   });

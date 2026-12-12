@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from "@/lib/html-text";
 export interface SecEvent {
   id: string;
   cik: string;
@@ -71,7 +72,7 @@ export async function fetchRecent8KFilings(): Promise<SecEvent[]> {
       const idMatch = entryText.match(/<id>([^<]+)<\/id>/);
       
       if (!titleMatch) continue;
-      const title = titleMatch[1]; // e.g., "8-K - NATURAL GAS SERVICES GROUP INC (0001084991) (Filer)"
+      const title = decodeHtmlEntities(titleMatch[1]); // e.g., "8-K - NATURAL GAS SERVICES GROUP INC (0001084991) (Filer)"
       
       // Extract CIK
       const cikMatch = title.match(/\((\d{10})\)/);

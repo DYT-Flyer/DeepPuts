@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from "@/lib/html-text";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
@@ -49,7 +50,7 @@ export async function GET(req: NextRequest) {
       voteScore: voteMap.get(a.id) ?? 0,
       userVote: (userVoteMap.get(a.id) ?? 0) as 1 | -1 | 0,
       event: {
-        headline: a.canonicalEvent.primaryHeadline,
+        headline: decodeHtmlEntities(a.canonicalEvent.primaryHeadline),
         publishedAt: a.canonicalEvent.firstSeenAt.toISOString(),
         assetClass: a.canonicalEvent.assetClass,
         articleUrl: null,

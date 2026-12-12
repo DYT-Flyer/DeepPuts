@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from "@/lib/html-text";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
@@ -101,7 +102,7 @@ export async function GET(req: NextRequest) {
     userVote: (userId ? (a.votes.find((v) => v.userId === userId)?.value ?? 0) : 0) as 1 | -1 | 0,
     event: {
       id: a.canonicalEvent.id,
-      headline: a.canonicalEvent.primaryHeadline,
+      headline: decodeHtmlEntities(a.canonicalEvent.primaryHeadline),
       summary: a.canonicalEvent.summary,
       publishedAt: a.canonicalEvent.firstSeenAt.toISOString(),
       assetClass: a.canonicalEvent.assetClass as "stock" | "crypto",
@@ -114,7 +115,7 @@ export async function GET(req: NextRequest) {
 
   const rawEvents = events.map((e) => ({
     id: e.id,
-    headline: e.headline,
+    headline: decodeHtmlEntities(e.headline),
     publishedAt: e.publishedAt.toISOString(),
     assetClass: e.assetClass,
     tickers: JSON.parse(e.tickers) as string[],
