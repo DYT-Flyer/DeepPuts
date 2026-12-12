@@ -111,17 +111,6 @@ export default function DashboardPage() {
                 but collapse it with w-0. */}
           </div>
         </div>
-
-        {/* Footer Links */}
-        <div className="mt-12 text-center pb-8">
-          <Link href="/admin" className="text-xs transition-colors"
-            style={{ color: "var(--text-3)" }}
-            onMouseEnter={e => (e.currentTarget.style.color = "var(--text-2)")}
-            onMouseLeave={e => (e.currentTarget.style.color = "var(--text-3)")}
-          >
-            Admin Console
-          </Link>
-        </div>
       </main>
     </div>
   );

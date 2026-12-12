@@ -9,6 +9,7 @@ import { RefreshCw, Play, Eye, Flag, Trash2, CheckCircle, Users, Activity } from
 
 interface SchedulerRun {
   id: string;
+  dryRun: boolean;
   status: string;
   startedAt: string;
   finishedAt: string | null;
@@ -159,6 +160,20 @@ export default function AdminPage() {
     setFlags(prev => prev.filter(f => f.id !== flagId));
   }
 
+  /** Refresh the history until the newest run finishes (10 minutes at most). */
+  async function watchRun(attempt = 0) {
+    const res = await fetch("/api/admin/scheduler");
+    if (res.ok) {
+      const latest = (await res.json()) as AdminData;
+      setData(latest);
+      if (latest.runs[0]?.finishedAt) {
+        setTriggerMsg("Finished. The result is at the top of the run history.");
+        return;
+      }
+    }
+    if (attempt < 120) setTimeout(() => watchRun(attempt + 1), 5000);
+  }
+
   async function triggerRun(dryRun: boolean) {
     setTriggering(dryRun ? "dry" : "full");
     setTriggerMsg("");
@@ -168,10 +183,11 @@ export default function AdminPage() {
       body: JSON.stringify({ dryRun }),
     });
     if (res.ok) {
-      setTriggerMsg(dryRun ? "Dry run triggered." : "Full run triggered — refreshing in 5s…");
-      if (!dryRun) setTimeout(() => load(), 5000);
+      setTriggerMsg(dryRun ? "Dry run started. Checking the news sources…" : "Full run started. This can take a few minutes…");
+      setTimeout(watchRun, 2000);
     } else {
-      setTriggerMsg("Failed to trigger run.");
+      const { error } = await res.json().catch(() => ({ error: null }));
+      setTriggerMsg(error ?? "Couldn't start the run.");
     }
     setTriggering(null);
   }
@@ -543,8 +559,8 @@ export default function AdminPage() {
             )}
           </div>
           <p className="text-xs mt-3" style={{ color: "var(--text-3)" }}>
-            Full run fetches events from Polygon.io and runs Claude on unanalyzed events.
-            Dry run simulates without writing to the database.
+            Full run collects news and has Gemini analyze anything new, which uses Gemini credit.
+            Dry run only checks that the news sources respond. It saves no news and uses no credit.
           </p>
         </div>
 
@@ -596,7 +612,7 @@ export default function AdminPage() {
                     <td className="px-4 py-3">
                       <span className="flex items-center gap-1.5 capitalize font-medium" style={{ color: STATUS_DOT[run.status] ?? "var(--text-2)" }}>
                         <span style={{ width: 6, height: 6, borderRadius: "50%", background: STATUS_DOT[run.status] ?? "#555", display: "inline-block" }} />
-                        {run.status === "ai_failed" ? "AI failed" : run.status}
+                        {run.status === "ai_failed" ? "AI failed" : run.status}{run.dryRun && " (dry run)"}
                       </span>
                     </td>
                     <td className="px-4 py-3 font-mono" style={{ color: "var(--text-2)" }}>

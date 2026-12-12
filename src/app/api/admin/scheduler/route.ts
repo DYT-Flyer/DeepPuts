@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { isCycleRunning, runRefreshCycle } from "@/lib/scheduler/pipeline";
 import { AI_ERROR_PREFIX, RETRY_WINDOW_MS } from "@/domain/analysis/queue";
 
 export async function GET() {
@@ -47,7 +48,7 @@ export async function GET() {
     }),
   ]);
 
-  const lastFinished = runs.find(r => r.finishedAt);
+  const lastFinished = runs.find(r => r.finishedAt && r.jobType !== "dry_run");
   const aiError = lastFinished?.errorMessage?.startsWith(AI_ERROR_PREFIX) ? lastFinished.errorMessage.split("\n")[0] : null;
 
   return NextResponse.json({
@@ -57,6 +58,7 @@ export async function GET() {
     runs: runs.map(r => ({
       id: r.id,
       status: r.status,
+      dryRun: r.jobType === "dry_run",
       startedAt: r.startedAt.toISOString(),
       finishedAt: r.finishedAt?.toISOString() ?? null,
       eventsFound: r.eventsFound,
@@ -95,15 +97,11 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({})) as { dryRun?: boolean };
   const dryRun = body.dryRun === true;
-  
-  // Delegate to existing cron endpoint
-  const baseUrl = req.nextUrl.origin;
-  const res = await fetch(`${baseUrl}/api/cron`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ dryRun }),
-  });
 
-  if (!res.ok) return NextResponse.json({ error: "Scheduler trigger failed" }, { status: 502 });
+  if (await isCycleRunning()) {
+    return NextResponse.json({ error: "An update is already running. Try again in a few minutes." }, { status: 409 });
+  }
+  // Not awaited: a full run can take minutes. Its result appears in the run history.
+  runRefreshCycle(prisma, { dryRun, triggeredBy: "manual" }).catch(console.error);
   return NextResponse.json({ ok: true, dryRun });
 }

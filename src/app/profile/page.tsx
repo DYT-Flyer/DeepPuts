@@ -403,6 +403,11 @@ export default function ProfilePage() {
               )}
             </div>
 
+            {(session?.user as { role?: string } | undefined)?.role === "admin" && (
+              <div className="text-center">
+                <Link href="/admin" className="text-xs hover:underline" style={{ color: "var(--text-3)" }}>Admin</Link>
+              </div>
+            )}
           </div>
         )}
       </main>

@@ -13,11 +13,37 @@ import { AnalysisOrchestrator } from "@/domain/analysis/pipeline";
 import { AI_FAILED_STATUS, analyzeAll, findMissedEvents } from "@/domain/analysis/queue";
 import type { PrismaClient } from "@prisma/client";
 
-export async function runRefreshCycle(db: PrismaClient = prisma): Promise<void> {
-  console.log(`[scheduler] Starting refresh cycle at ${new Date().toISOString()}`);
+/** A run still marked "running" after this long was cut off, e.g. by a restart. */
+const STALE_RUN_MS = 20 * 60_000;
+
+/** The worker and the admin page run in separate processes, so this is checked in the database. */
+export async function isCycleRunning(db: PrismaClient = prisma): Promise<boolean> {
+  const running = await db.schedulerRun.findFirst({
+    where: { status: "running", startedAt: { gte: new Date(Date.now() - STALE_RUN_MS) } },
+    select: { id: true },
+  });
+  return running !== null;
+}
+
+export interface CycleOptions {
+  /** Check the news sources without saving or analyzing anything. */
+  dryRun?: boolean;
+  triggeredBy?: "cron" | "manual";
+}
+
+export async function runRefreshCycle(
+  db: PrismaClient = prisma,
+  { dryRun = false, triggeredBy = "cron" }: CycleOptions = {},
+): Promise<void> {
+  // Two runs at once would pay for the same analyses twice
+  if (await isCycleRunning(db)) {
+    console.warn("[scheduler] Another run is in progress. Skipping this one.");
+    return;
+  }
+  console.log(`[scheduler] Starting ${dryRun ? "dry run" : "refresh cycle"} at ${new Date().toISOString()}`);
 
   const run = await db.schedulerRun.create({
-    data: { status: "running" },
+    data: { status: "running", jobType: dryRun ? "dry_run" : "full", triggeredBy },
   });
 
   let eventsFound = 0;
@@ -27,7 +53,7 @@ export async function runRefreshCycle(db: PrismaClient = prisma): Promise<void> 
   try {
     // Get last successful run time for delta fetching
     const lastSuccess = await db.schedulerRun.findFirst({
-      where: { status: { in: ["success", AI_FAILED_STATUS] }, id: { not: run.id } },
+      where: { status: { in: ["success", AI_FAILED_STATUS] }, jobType: { not: "dry_run" }, id: { not: run.id } },
       orderBy: { startedAt: "desc" },
     });
 
@@ -64,6 +90,20 @@ export async function runRefreshCycle(db: PrismaClient = prisma): Promise<void> 
     const benzingaArticles = benzingaRes.status === "fulfilled" ? benzingaRes.value : [];
 
     console.log(`[scheduler] Fetched ${stockArticles.length} stock, ${cryptoArticles.length} crypto, ${priceAnomalies.length} anomalies, ${secFilings.length} SEC, ${cnbcArticles.length} CNBC, ${wsjArticles.length} WSJ, ${seekingAlphaArticles.length} SA, ${marketWatchArticles.length} MW, ${benzingaArticles.length} Benzinga`);
+
+    if (dryRun) {
+      await db.schedulerRun.update({
+        where: { id: run.id },
+        data: {
+          status: errors.length > 0 ? "partial" : "success",
+          finishedAt: new Date(),
+          eventsFound: stockArticles.length + cryptoArticles.length + priceAnomalies.length + secFilings.length
+            + cnbcArticles.length + wsjArticles.length + seekingAlphaArticles.length + marketWatchArticles.length + benzingaArticles.length,
+          errorMessage: errors.length > 0 ? errors.slice(0, 5).join("\n") : null,
+        },
+      });
+      return;
+    }
 
     const ingestionService = new IngestionService(db);
     const deduplicationService = new DeduplicationService(db);

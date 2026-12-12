@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Nav } from "@/components/nav";
 import { OpportunityCard } from "@/components/opportunity-card";
-import { RefreshCw, Bookmark, BookmarkCheck, ChevronDown, X as XIcon } from "lucide-react";
+import { Bookmark, BookmarkCheck, ChevronDown, X as XIcon } from "lucide-react";
 import type { OpportunityItem, SignalType } from "@/types";
 
 interface SavedFilter {
@@ -55,7 +55,6 @@ function OpportunityBoardInner() {
 
   const [items,         setItems]         = useState<OpportunityItem[]>([]);
   const [loading,       setLoading]       = useState(true);
-  const [refreshing,    setRefreshing]    = useState(false);
   const [totalAnalyzed, setTotalAnalyzed] = useState<number | null>(null);
   const [savedFilters,  setSavedFilters]  = useState<SavedFilter[]>([]);
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
@@ -108,12 +107,6 @@ function OpportunityBoardInner() {
   useEffect(() => {
     fetch("/api/scheduler-status").then(r => r.json()).then(d => setTotalAnalyzed(d.totalAnalyzed));
   }, []);
-
-  async function triggerRefresh() {
-    setRefreshing(true);
-    await fetch("/api/cron", { method: "POST" });
-    setTimeout(() => { fetchOpportunities(); setRefreshing(false); }, 3000);
-  }
 
   const highConviction = sortBy === "votes" || sortBy === "recent" || sortBy === "composite"
     ? []
