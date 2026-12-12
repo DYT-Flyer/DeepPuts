@@ -320,11 +320,9 @@ export default function OpportunityPage({ params }: { params: Promise<{ id: stri
                 <p className="text-xs" style={{ color: "var(--text-3)" }}>No price data available.</p>
               ) : (
                 <>
-                  {/* Overall thesis status */}
-                  {(() => {
-                    const statuses = perf.map(p => p.status);
-                    const dominant = statuses[0];
-                    const s = STATUS_LABELS[dominant];
+                  {/* Overall status only makes sense for one stock; with several, each row shows its own */}
+                  {perf.length === 1 && (() => {
+                    const s = STATUS_LABELS[perf[0].status];
                     return (
                       <div className="flex items-center gap-2 mb-3">
                         <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--text-3)" }}>Thesis</span>
