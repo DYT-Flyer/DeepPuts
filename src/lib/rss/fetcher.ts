@@ -1,26 +1,4 @@
-function decodeHtmlEntities(str: string): string {
-  return str
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&yen;/g, "¥")
-    .replace(/&euro;/g, "€")
-    .replace(/&pound;/g, "£")
-    .replace(/&copy;/g, "©")
-    .replace(/&reg;/g, "®")
-    .replace(/&trade;/g, "™")
-    .replace(/&mdash;/g, "—")
-    .replace(/&ndash;/g, "–")
-    .replace(/&lsquo;/g, "'")
-    .replace(/&rsquo;/g, "'")
-    .replace(/&ldquo;/g, '"')
-    .replace(/&rdquo;/g, '"')
-    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)));
-}
+import { decodeHtmlEntities, htmlToText } from "@/lib/html-text";
 
 export interface RssArticle {
   id: string;
@@ -83,7 +61,7 @@ export async function fetchRssFeeds(feeds: string[], providerPrefix: string): Pr
         articles.push({
           id: `${providerPrefix}-${guid}`,
           title: decodeHtmlEntities(title),
-          summary: decodeHtmlEntities(summary.replace(/<[^>]+>/g, "")),
+          summary: htmlToText(summary),
           link,
           publishedAt,
         });

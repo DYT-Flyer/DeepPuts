@@ -1,3 +1,4 @@
+import { excerpt, htmlToText } from "@/lib/html-text";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
@@ -76,7 +77,8 @@ export async function GET(
     modelName: a.modelName ?? null,
     event: {
       headline: a.canonicalEvent.primaryHeadline,
-      summary: a.canonicalEvent.summary,
+      // Older rows were stored with raw feed HTML, so clean on read too
+      summary: a.canonicalEvent.summary ? excerpt(htmlToText(a.canonicalEvent.summary)) : null,
       publishedAt: a.canonicalEvent.firstSeenAt.toISOString(),
       assetClass: a.canonicalEvent.assetClass,
       source: "polygon_news",

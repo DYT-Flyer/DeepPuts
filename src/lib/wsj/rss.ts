@@ -1,3 +1,5 @@
+import { htmlToText } from "@/lib/html-text";
+
 export interface WsjArticle {
   id: string;
   title: string;
@@ -62,7 +64,7 @@ export async function fetchWsjNews(): Promise<WsjArticle[]> {
         articles.push({
           id: `wsj-${guid}`,
           title: title.replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&'),
-          summary: summary.replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/<[^>]+>/g, ''), // Strip any HTML from summary
+          summary: htmlToText(summary),
           link,
           publishedAt,
         });

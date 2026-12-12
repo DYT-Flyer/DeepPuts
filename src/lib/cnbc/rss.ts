@@ -1,3 +1,5 @@
+import { htmlToText } from "@/lib/html-text";
+
 export interface CnbcArticle {
   id: string;
   title: string;
@@ -62,7 +64,7 @@ export async function fetchCnbcNews(): Promise<CnbcArticle[]> {
         articles.push({
           id: `cnbc-${guid}`,
           title: title.replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&'),
-          summary: summary.replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&'),
+          summary: htmlToText(summary),
           link,
           publishedAt,
         });
