@@ -1,4 +1,5 @@
 import { getGeminiClient } from "./client";
+import { GeminiError, toGeminiError } from "./errors";
 import type { AnalysisResult } from "@/types";
 import type { PriceAnomaly } from "@/lib/yahoo/aggregates";
 import { Type } from "@google/genai";
@@ -132,8 +133,7 @@ function sumUsage(...usages: AnalysisUsage[]): AnalysisUsage {
 
 async function generateStructuredAnalysis(
   userContent: string,
-  systemPrompt: string,
-  fallbackTickers: string[]
+  systemPrompt: string
 ): Promise<{ result: AnalysisResult; usage: AnalysisUsage }> {
   const ai = getGeminiClient();
 
@@ -161,7 +161,12 @@ async function generateStructuredAnalysis(
 
       const text = response.text ?? "";
       const json = text.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "").trim();
-      const parsed = JSON.parse(json) as AnalysisResult;
+      let parsed: AnalysisResult;
+      try {
+        parsed = JSON.parse(json) as AnalysisResult;
+      } catch {
+        throw new GeminiError("Gemini reply was not valid JSON", false, true);
+      }
 
       if (
         typeof parsed.bearThesis !== "string" ||
@@ -169,7 +174,7 @@ async function generateStructuredAnalysis(
         typeof parsed.signalType !== "string" ||
         !Array.isArray(parsed.affectedTickers)
       ) {
-        throw new Error("Invalid response shape");
+        throw new GeminiError("Gemini reply was missing required fields", false, true);
       }
 
       parsed.convictionScore = Math.max(1, Math.min(10, Math.round(parsed.convictionScore)));
@@ -179,33 +184,16 @@ async function generateStructuredAnalysis(
         usage: { inputTokens, outputTokens, estimatedCostUsd, latencyMs },
       };
     } catch (err) {
-      if (attempt === 0) {
-        console.error("Gemini analysis attempt 1 failed, retrying:", err);
+      const error = toGeminiError(err);
+      if (attempt === 0 && !error.blocksAll) {
+        console.error("Gemini analysis attempt 1 failed, retrying:", error.message);
         await sleep(1500);
         continue;
       }
-      console.error("Gemini analysis failed after 2 attempts:", err);
-      const fallback: AnalysisResult = {
-        bearThesis: "Analysis could not be completed.",
-        convictionScore: 1,
-        signalType: "news_negative",
-        affectedTickers: fallbackTickers,
-        sector: null,
-        catalystDate: null,
-      };
-      return { result: fallback, usage: emptyUsage(Date.now() - t0) };
+      throw error;
     }
   }
-
-  const fallback: AnalysisResult = {
-    bearThesis: "Analysis unavailable.",
-    convictionScore: 1,
-    signalType: "news_negative",
-    affectedTickers: [],
-    sector: null,
-    catalystDate: null,
-  };
-  return { result: fallback, usage: emptyUsage() };
+  throw new GeminiError("Gemini request failed", false); // unreachable: the loop returns or throws
 }
 
 async function researchGaps(
@@ -259,8 +247,7 @@ export async function analyzeEvent(
   const baseContent = buildEventContent(event);
   const { result: initial, usage: initialUsage } = await generateStructuredAnalysis(
     baseContent,
-    SYSTEM_PROMPT,
-    event.tickers
+    SYSTEM_PROMPT
   );
 
   if (initial.convictionScore < GAP_FILL_THRESHOLD) {
@@ -278,17 +265,16 @@ ${notes}
 
 Revise the analysis using this new information.`;
 
-  const { result: revised, usage: revisionUsage } = await generateStructuredAnalysis(
-    revisionContent,
-    SYSTEM_PROMPT + REVISION_ADDENDUM,
-    initial.affectedTickers
-  );
-
-  const revisionFailed =
-    revised.bearThesis === "Analysis could not be completed." ||
-    revised.bearThesis === "Analysis unavailable.";
-
-  const finalResult = revisionFailed ? initial : revised;
+  // The first analysis is still valid if the follow-up fails
+  let finalResult = initial;
+  let revisionUsage = emptyUsage();
+  try {
+    const revision = await generateStructuredAnalysis(revisionContent, SYSTEM_PROMPT + REVISION_ADDENDUM);
+    finalResult = revision.result;
+    revisionUsage = revision.usage;
+  } catch (err) {
+    console.error("Gemini revision failed, keeping the initial analysis:", (err as Error).message);
+  }
   finalResult.uncertaintyNotes = notes;
 
   return {

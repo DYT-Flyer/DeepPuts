@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { AI_ERROR_PREFIX, RETRY_WINDOW_MS } from "@/domain/analysis/queue";
 
 export async function GET() {
   const session = await auth();
@@ -19,7 +20,9 @@ export async function GET() {
     analyzed24h,
     highConviction24h,
     signalBreakdown,
-    assetBreakdown
+    assetBreakdown,
+    lastAnalysis,
+    waiting,
   ] = await Promise.all([
     prisma.schedulerRun.findMany({ orderBy: { startedAt: "desc" }, take: 20 }),
     prisma.rawEvent.count(),
@@ -38,9 +41,19 @@ export async function GET() {
       by: ["assetClass"],
       _count: { assetClass: true },
     }),
+    prisma.analysis.findFirst({ orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
+    prisma.canonicalEvent.count({
+      where: { createdAt: { gte: new Date(Date.now() - RETRY_WINDOW_MS) }, analysis: null },
+    }),
   ]);
 
+  const lastFinished = runs.find(r => r.finishedAt);
+  const aiError = lastFinished?.errorMessage?.startsWith(AI_ERROR_PREFIX) ? lastFinished.errorMessage.split("\n")[0] : null;
+
   return NextResponse.json({
+    aiProblem: aiError
+      ? { message: aiError, lastThesisAt: lastAnalysis?.createdAt.toISOString() ?? null, waiting }
+      : null,
     runs: runs.map(r => ({
       id: r.id,
       status: r.status,

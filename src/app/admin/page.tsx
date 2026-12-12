@@ -20,6 +20,7 @@ interface SchedulerRun {
 }
 
 interface AdminData {
+  aiProblem: { message: string; lastThesisAt: string | null; waiting: number } | null;
   runs: SchedulerRun[];
   stats: { 
     totalEvents: number; 
@@ -76,7 +77,7 @@ interface TrafficAdminData {
 }
 
 const STATUS_DOT: Record<string, string> = {
-  success: "#22c55e", partial: "#f59e0b", error: "#f43f5e", running: "#3b82f6",
+  success: "#22c55e", partial: "#f59e0b", error: "#f43f5e", ai_failed: "#f43f5e", running: "#3b82f6",
 };
 
 export default function AdminPage() {
@@ -195,6 +196,18 @@ export default function AdminPage() {
             Refresh
           </button>
         </div>
+
+        {data?.aiProblem && (
+          <div role="alert" className="rounded-xl p-4 mb-6" style={{ background: "rgba(244,63,94,0.08)", border: "1px solid rgba(244,63,94,0.4)" }}>
+            <p className="text-sm font-semibold" style={{ color: "#fff" }}>New theses aren&apos;t being created</p>
+            <p className="text-sm mt-1 break-words" style={{ color: "var(--text)" }}>{data.aiProblem.message}</p>
+            <p className="text-xs mt-2" style={{ color: "var(--text-2)" }}>
+              {data.aiProblem.lastThesisAt && <>Last thesis: {new Date(data.aiProblem.lastThesisAt).toLocaleString()}. </>}
+              {data.aiProblem.waiting.toLocaleString()} {data.aiProblem.waiting === 1 ? "event" : "events"} from the last 24 hours {data.aiProblem.waiting === 1 ? "has" : "have"} no analysis.
+              The site tries again every 15 minutes.
+            </p>
+          </div>
+        )}
 
         {/* Tabs */}
         <div className="flex items-center gap-1 mb-8">
@@ -583,7 +596,7 @@ export default function AdminPage() {
                     <td className="px-4 py-3">
                       <span className="flex items-center gap-1.5 capitalize font-medium" style={{ color: STATUS_DOT[run.status] ?? "var(--text-2)" }}>
                         <span style={{ width: 6, height: 6, borderRadius: "50%", background: STATUS_DOT[run.status] ?? "#555", display: "inline-block" }} />
-                        {run.status}
+                        {run.status === "ai_failed" ? "AI failed" : run.status}
                       </span>
                     </td>
                     <td className="px-4 py-3 font-mono" style={{ color: "var(--text-2)" }}>

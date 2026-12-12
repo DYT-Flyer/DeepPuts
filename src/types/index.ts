@@ -85,6 +85,5 @@ export interface SchedulerStatus {
     finishedAt: string | null;
     eventsFound: number;
     eventsAnalyzed: number;
-    errorMessage: string | null;
   } | null;
 }

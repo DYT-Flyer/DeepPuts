@@ -1,5 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { createHash } from "crypto";
+import { GeminiError } from "@/lib/gemini/errors";
+import { parseHistory } from "./queue";
 import { analyzeEvent, PROMPT_VERSION, GEMINI_MODEL } from "@/lib/gemini/analyze";
 
 export class AnalysisOrchestrator {
@@ -46,18 +48,10 @@ export class AnalysisOrchestrator {
     };
 
     let pipelineRunId = "";
-    let pipelineStatus = "failed";
-    const retryHistory: string[] = [];
-    
+    const retryHistory = parseHistory(existingRun?.retryHistory);
+
     try {
       const { result, usage } = await analyzeEvent(eventInput);
-      
-      const success = result.convictionScore > 1 || result.bearThesis !== "Analysis could not be completed.";
-      pipelineStatus = success ? "success" : "failed";
-
-      if (!success) {
-        retryHistory.push("Gemini returned fallback error response");
-      }
 
       await this.db.$transaction(async (tx) => {
         // Upsert AnalysisPipelineRun
@@ -78,64 +72,62 @@ export class AnalysisOrchestrator {
             promptHash,
             tokenUsage: usage.inputTokens + usage.outputTokens,
             latencyMs: usage.latencyMs,
-            status: pipelineStatus,
+            status: "success",
             retryHistory: retryHistory.length ? JSON.stringify(retryHistory) : null,
           },
           update: {
             tokenUsage: usage.inputTokens + usage.outputTokens,
             latencyMs: usage.latencyMs,
-            status: pipelineStatus,
+            status: "success",
             retryHistory: retryHistory.length ? JSON.stringify(retryHistory) : null,
           },
         });
         pipelineRunId = run.id;
 
         // Create or update Analysis
-        if (success) {
-          await tx.analysis.upsert({
-            where: { canonicalEventId },
-            create: {
-              canonicalEventId,
-              bearThesis: result.bearThesis,
-              convictionScore: result.convictionScore,
-              signalType: result.signalType,
-              affectedTickers: JSON.stringify(result.affectedTickers),
-              sector: result.sector,
-              catalystDate: result.catalystDate ? new Date(result.catalystDate) : null,
-              analysisJson: JSON.stringify(result),
-              promptVersion: PROMPT_VERSION,
-              modelName: GEMINI_MODEL,
-              ...(result.keyRisks ? { keyRisks: JSON.stringify(result.keyRisks) } : {}),
-              ...(result.counterArgs ? { counterArgs: JSON.stringify(result.counterArgs) } : {}),
-              ...(result.confidenceLabel ? { confidenceLabel: result.confidenceLabel } : {}),
-              ...(result.timeHorizon ? { timeHorizon: result.timeHorizon } : {}),
-              ...(result.severity ? { severity: result.severity } : {}),
-              ...(result.sourceQuality ? { sourceQuality: result.sourceQuality } : {}),
-              ...(result.industry ? { industry: result.industry } : {}),
-              ...(result.uncertaintyNotes ? { uncertaintyNotes: result.uncertaintyNotes } : {}),
-            },
-            update: {
-              bearThesis: result.bearThesis,
-              convictionScore: result.convictionScore,
-              signalType: result.signalType,
-              affectedTickers: JSON.stringify(result.affectedTickers),
-              sector: result.sector,
-              catalystDate: result.catalystDate ? new Date(result.catalystDate) : null,
-              analysisJson: JSON.stringify(result),
-              promptVersion: PROMPT_VERSION,
-              modelName: GEMINI_MODEL,
-              ...(result.keyRisks ? { keyRisks: JSON.stringify(result.keyRisks) } : {}),
-              ...(result.counterArgs ? { counterArgs: JSON.stringify(result.counterArgs) } : {}),
-              ...(result.confidenceLabel ? { confidenceLabel: result.confidenceLabel } : {}),
-              ...(result.timeHorizon ? { timeHorizon: result.timeHorizon } : {}),
-              ...(result.severity ? { severity: result.severity } : {}),
-              ...(result.sourceQuality ? { sourceQuality: result.sourceQuality } : {}),
-              ...(result.industry ? { industry: result.industry } : {}),
-              ...(result.uncertaintyNotes ? { uncertaintyNotes: result.uncertaintyNotes } : {}),
-            },
-          });
-        }
-        
+        await tx.analysis.upsert({
+          where: { canonicalEventId },
+          create: {
+            canonicalEventId,
+            bearThesis: result.bearThesis,
+            convictionScore: result.convictionScore,
+            signalType: result.signalType,
+            affectedTickers: JSON.stringify(result.affectedTickers),
+            sector: result.sector,
+            catalystDate: result.catalystDate ? new Date(result.catalystDate) : null,
+            analysisJson: JSON.stringify(result),
+            promptVersion: PROMPT_VERSION,
+            modelName: GEMINI_MODEL,
+            ...(result.keyRisks ? { keyRisks: JSON.stringify(result.keyRisks) } : {}),
+            ...(result.counterArgs ? { counterArgs: JSON.stringify(result.counterArgs) } : {}),
+            ...(result.confidenceLabel ? { confidenceLabel: result.confidenceLabel } : {}),
+            ...(result.timeHorizon ? { timeHorizon: result.timeHorizon } : {}),
+            ...(result.severity ? { severity: result.severity } : {}),
+            ...(result.sourceQuality ? { sourceQuality: result.sourceQuality } : {}),
+            ...(result.industry ? { industry: result.industry } : {}),
+            ...(result.uncertaintyNotes ? { uncertaintyNotes: result.uncertaintyNotes } : {}),
+          },
+          update: {
+            bearThesis: result.bearThesis,
+            convictionScore: result.convictionScore,
+            signalType: result.signalType,
+            affectedTickers: JSON.stringify(result.affectedTickers),
+            sector: result.sector,
+            catalystDate: result.catalystDate ? new Date(result.catalystDate) : null,
+            analysisJson: JSON.stringify(result),
+            promptVersion: PROMPT_VERSION,
+            modelName: GEMINI_MODEL,
+            ...(result.keyRisks ? { keyRisks: JSON.stringify(result.keyRisks) } : {}),
+            ...(result.counterArgs ? { counterArgs: JSON.stringify(result.counterArgs) } : {}),
+            ...(result.confidenceLabel ? { confidenceLabel: result.confidenceLabel } : {}),
+            ...(result.timeHorizon ? { timeHorizon: result.timeHorizon } : {}),
+            ...(result.severity ? { severity: result.severity } : {}),
+            ...(result.sourceQuality ? { sourceQuality: result.sourceQuality } : {}),
+            ...(result.industry ? { industry: result.industry } : {}),
+            ...(result.uncertaintyNotes ? { uncertaintyNotes: result.uncertaintyNotes } : {}),
+          },
+        });
+
         // Log API usage
         await tx.apiUsageLog.create({
           data: {
@@ -144,14 +136,15 @@ export class AnalysisOrchestrator {
             costUsd: usage.estimatedCostUsd,
             tokens: usage.inputTokens + usage.outputTokens,
             latencyMs: usage.latencyMs,
-            success,
+            success: true,
           },
         }).catch(() => {});
       });
 
       return pipelineRunId;
     } catch (err) {
-      retryHistory.push((err as Error).message);
+      // Only unusable replies count towards giving up, not outages or billing problems
+      if (err instanceof GeminiError && err.badResponse) retryHistory.push(err.message);
       await this.db.analysisPipelineRun.upsert({
         where: {
           canonicalEventId_promptVersion_modelName_inputHash: {

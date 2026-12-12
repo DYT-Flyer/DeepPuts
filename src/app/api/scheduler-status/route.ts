@@ -18,7 +18,6 @@ export async function GET() {
           finishedAt: lastRun.finishedAt?.toISOString() || null,
           eventsFound: lastRun.eventsFound,
           eventsAnalyzed: lastRun.eventsAnalyzed,
-          errorMessage: lastRun.errorMessage,
         }
       : null,
     totalEvents,

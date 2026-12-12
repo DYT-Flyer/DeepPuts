@@ -6,11 +6,11 @@ import { fetchRecent8KFilings } from "@/lib/sec/edgar";
 import { fetchCnbcNews } from "@/lib/cnbc/rss";
 import { fetchWsjNews } from "@/lib/wsj/rss";
 import { fetchSeekingAlphaNews, fetchMarketWatchNews, fetchBenzingaNews } from "@/lib/rss/index";
-import { analyzeEvent, PROMPT_VERSION, GEMINI_MODEL } from "@/lib/gemini/analyze";
 import { updatePerformance } from "@/lib/performance/update";
 import { IngestionService } from "@/domain/ingestion/service";
 import { DeduplicationService } from "@/domain/resolution/service";
 import { AnalysisOrchestrator } from "@/domain/analysis/pipeline";
+import { AI_FAILED_STATUS, analyzeAll, findMissedEvents } from "@/domain/analysis/queue";
 import type { PrismaClient } from "@prisma/client";
 
 export async function runRefreshCycle(db: PrismaClient = prisma): Promise<void> {
@@ -27,7 +27,7 @@ export async function runRefreshCycle(db: PrismaClient = prisma): Promise<void> 
   try {
     // Get last successful run time for delta fetching
     const lastSuccess = await db.schedulerRun.findFirst({
-      where: { status: "success", id: { not: run.id } },
+      where: { status: { in: ["success", AI_FAILED_STATUS] }, id: { not: run.id } },
       orderBy: { startedAt: "desc" },
     });
 
@@ -260,26 +260,18 @@ export async function runRefreshCycle(db: PrismaClient = prisma): Promise<void> 
     console.log(`[scheduler] Stored ${eventsFound} events, now analyzing ${canonicalEventIdsToAnalyze.size} new canonical events...`);
 
     const analysisOrchestrator = new AnalysisOrchestrator(db);
-    const limitAnalysis = pLimit(3);
 
-    // --- Analyze new events with Gemini concurrently ---
-    const analysisTasks = Array.from(canonicalEventIdsToAnalyze).map(canonicalId => {
-      return limitAnalysis(async () => {
-        try {
-          const runId = await analysisOrchestrator.analyzeCanonicalEvent(canonicalId);
-          if (runId) {
-            eventsAnalyzed++;
-            console.log(`[scheduler] Analyzed canonical event ${canonicalId}`);
-          }
-        } catch (err) {
-          errors.push(`Analyze canonical ${canonicalId}: ${(err as Error).message}`);
-        }
-      });
-    });
+    // --- Analyze new events, plus recent ones missed while the AI was unavailable ---
+    const missed = await findMissedEvents(db, canonicalEventIdsToAnalyze);
+    if (missed.length > 0) console.log(`[scheduler] Retrying ${missed.length} recent events without an analysis`);
+    const analysis = await analyzeAll(
+      [...canonicalEventIdsToAnalyze, ...missed],
+      id => analysisOrchestrator.analyzeCanonicalEvent(id),
+    );
+    eventsAnalyzed = analysis.analyzed;
 
-    await Promise.all(analysisTasks);
-
-    const status = errors.length > 0 ? "partial" : "success";
+    const status = errors.length > 0 ? "partial" : analysis.error ? AI_FAILED_STATUS : "success";
+    if (analysis.error) errors.unshift(analysis.error);
     await db.schedulerRun.update({
       where: { id: run.id },
       data: {
@@ -288,7 +280,7 @@ export async function runRefreshCycle(db: PrismaClient = prisma): Promise<void> 
         eventsFound,
         eventsAnalyzed,
         claudeCost: null,
-        errorMessage: errors.length > 0 ? errors.slice(0, 5).join("; ") : null,
+        errorMessage: errors.length > 0 ? errors.slice(0, 5).join("\n") : null,
       },
     });
 
