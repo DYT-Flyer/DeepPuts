@@ -77,6 +77,7 @@
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
+  white-space: nowrap;
 }
 
 .nav-link-inactive {
@@ -178,6 +179,10 @@
   color: #a1a1aa;
   text-decoration: none;
   transition: color 0.2s ease;
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (min-width: 640px) {
@@ -196,6 +201,8 @@
   text-decoration: none;
   padding: 0.375rem 0.875rem;
   border-radius: 9999px;
+  white-space: nowrap;
+  flex-shrink: 0;
   background: linear-gradient(135deg, #f43f5e, #e11d48);
   color: #ffffff;
   border: none;
@@ -285,7 +292,25 @@
   font-size: 0.875rem;
 }
 
-@media (max-width: 768px) {
+/* Compact desktop nav: keep every item on one line on smaller laptops */
+@media (max-width: 1279.98px) {
+  .nav-content {
+    gap: 1rem;
+  }
+
+  .nav-separator,
+  .nav-search-text,
+  .nav-search-shortcut {
+    display: none;
+  }
+
+  .nav-auth-user {
+    max-width: 7rem;
+  }
+}
+
+/* Below this the full nav doesn't fit, so use the menu button */
+@media (max-width: 1023.98px) {
   .desktop-only {
     display: none !important;
   }

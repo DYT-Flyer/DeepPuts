@@ -48,6 +48,7 @@ export function Nav({ userEmail, userName }: Props) {
           <button
             onClick={() => router.push("/search")}
             className="nav-search desktop-only"
+            aria-label="Search"
           >
             <Search size={14} />
             <span className="nav-search-text">Search</span>
