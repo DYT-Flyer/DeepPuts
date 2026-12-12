@@ -175,12 +175,12 @@ function OpportunityBoardInner() {
         </div>
 
         {/* Sort + Filters */}
-        <div className="flex items-center gap-2 mb-6 flex-wrap">
-          {/* Sort chips */}
-          <div className="flex items-center gap-1 mr-2">
+        <div className="flex items-center gap-x-2 gap-y-3 mb-6 flex-wrap">
+          {/* Sort chips: one full-width row on phones */}
+          <div className="flex items-center gap-1 w-full overflow-x-auto sm:w-auto sm:mr-2">
             {SORT_OPTIONS.map(([value, label]) => (
               <button key={value} onClick={() => setSortBy(value)}
-                className="text-xs px-3 py-1.5 rounded-lg transition-all"
+                className="text-xs flex-auto h-9 px-1.5 sm:h-8 sm:px-3 rounded-lg whitespace-nowrap transition-all"
                 style={{
                   background: sortBy === value ? "rgba(244,63,94,0.15)" : "var(--surface)",
                   border: `1px solid ${sortBy === value ? "rgba(244,63,94,0.4)" : "var(--border)"}`,
@@ -193,26 +193,35 @@ function OpportunityBoardInner() {
             ))}
           </div>
 
-          <div style={{ width: "1px", height: "20px", background: "var(--border)", margin: "0 4px" }} />
+          <div className="hidden sm:block" style={{ width: "1px", height: "20px", background: "var(--border)", margin: "0 4px" }} />
 
           {/* Filter selects */}
+          <div className="grid grid-cols-2 gap-2 w-full sm:flex sm:w-auto">
           {[
             { value: assetClass, set: setAssetClass, options: [["", "All assets"], ["stock", "Stocks"], ["crypto", "Crypto"]] },
             { value: signalType, set: setSignalType, options: [["", "All signals"], ...SIGNAL_TYPES.map(s => [s, s.replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())])] },
             { value: sector,     set: setSector,     options: [["", "All sectors"], ...SECTORS.map(s => [s, s])] },
             { value: String(minScore), set: (v: string) => setMinScore(Number(v)), options: [["1","All conviction"],["4","Score ≥ 4"],["7","Score ≥ 7"],["9","Score ≥ 9"]] },
-          ].map((f, i) => (
-            <select key={i} value={f.value} onChange={e => f.set(e.target.value)}
-              className="text-xs px-3 py-1.5 rounded-lg cursor-pointer"
-              style={{
-                background: f.value ? "rgba(244,63,94,0.08)" : "var(--surface)",
-                border: `1px solid ${f.value ? "rgba(244,63,94,0.25)" : "var(--border)"}`,
-                color: f.value ? "#f87171" : "var(--text-2)",
-              }}
-            >
-              {f.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
-          ))}
+          ].map((f, i) => {
+            const active = f.value !== f.options[0][0]; // the first option means "no filter"
+            return (
+              <div key={i} className="relative">
+                <select value={f.value} onChange={e => f.set(e.target.value)}
+                  className="text-xs w-full h-9 sm:h-8 pl-3 pr-8 rounded-lg cursor-pointer appearance-none"
+                  style={{
+                    background: active ? "rgba(244,63,94,0.08)" : "var(--surface)",
+                    border: `1px solid ${active ? "rgba(244,63,94,0.25)" : "var(--border)"}`,
+                    color: active ? "#f87171" : "var(--text-2)",
+                  }}
+                >
+                  {f.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+                <ChevronDown size={12} aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  style={{ color: active ? "#f87171" : "var(--text-2)" }} />
+              </div>
+            );
+          })}
+          </div>
 
           {filtersActive && (
             <button onClick={clearFilters}
