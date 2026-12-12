@@ -221,8 +221,7 @@ export default function OpportunityPage({ params }: { params: Promise<{ id: stri
                   <p className="text-xs font-semibold uppercase tracking-widest mb-2.5" style={{ color: "#f43f5e" }}>Key Risks</p>
                   <ul className="space-y-1.5">
                     {data.keyRisks.map((risk, i) => (
-                      <li key={i} className="text-sm leading-snug flex gap-2" style={{ color: "#fff" }}>
-                        <span style={{ color: "#f43f5e", opacity: 1, flexShrink: 0, marginTop: "1px" }}>▸</span>
+                      <li key={i} className="text-sm leading-snug" style={{ color: "#fff" }}>
                         {risk}
                       </li>
                     ))}
@@ -281,8 +280,7 @@ export default function OpportunityPage({ params }: { params: Promise<{ id: stri
                 <p className="text-xs font-semibold uppercase tracking-widest mb-2.5" style={{ color: "#34d399" }}>Bull Case / Counterarguments</p>
                 <ul className="space-y-1.5">
                   {data.counterArgs.map((arg, i) => (
-                    <li key={i} className="text-sm leading-snug flex gap-2" style={{ color: "#fff" }}>
-                      <span style={{ color: "#34d399", opacity: 1, flexShrink: 0, marginTop: "1px" }}>▸</span>
+                    <li key={i} className="text-sm leading-snug" style={{ color: "#fff" }}>
                       {arg}
                     </li>
                   ))}
@@ -454,10 +452,8 @@ export default function OpportunityPage({ params }: { params: Promise<{ id: stri
                 <div className="rounded-xl px-6 py-8 mb-6 text-center" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
                   <p className="text-sm mb-3" style={{ color: "var(--text-2)" }}>Join the discussion</p>
                   <Link href="/login"
-                    className="inline-block text-sm px-5 py-2 rounded-lg font-medium transition-all"
-                    style={{ background: "#f43f5e", color: "#fff" }}
-                    onMouseEnter={e => (e.currentTarget.style.background = "#fb4f6b")}
-                    onMouseLeave={e => (e.currentTarget.style.background = "#f43f5e")}
+                    className="inline-block text-sm font-medium"
+                    style={{ color: "#fff" }}
                   >
                     Sign in to comment
                   </Link>
