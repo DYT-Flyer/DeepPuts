@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { auth } from "@/lib/auth";
+import { isProUser } from "@/lib/access";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "sk_test_placeholder", {
   apiVersion: "2026-06-24.dahlia",
@@ -14,10 +15,10 @@ export async function POST() {
 
   const userId = session.user.id;
   const email = session.user.email!;
-  const tier = (session.user as any).tier;
 
-  if (tier === "PRO") {
-    return NextResponse.json({ error: "Already subscribed" }, { status: 400 });
+  // Checked in the database: the session tier is stale right after upgrading
+  if (await isProUser(userId)) {
+    return NextResponse.json({ error: "You already have Pro. Refresh the page to manage your subscription." }, { status: 400 });
   }
 
   try {

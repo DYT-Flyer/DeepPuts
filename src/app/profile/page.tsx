@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsPro } from "@/lib/use-is-pro";
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -41,7 +42,7 @@ export default function ProfilePage() {
   const [notifPrefs, setNotifPrefs] = useState<NotifPrefs | null>(null);
   const [savingPrefs, setSavingPrefs] = useState(false);
   const [portalLoading, setPortalLoading] = useState(false);
-  const isPro = (session?.user as any)?.tier === "PRO";
+  const isPro = useIsPro();
 
   useEffect(() => {
     if (!session) { router.push("/login"); return; }

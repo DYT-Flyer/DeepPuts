@@ -4,11 +4,12 @@ import { useSession } from "next-auth/react";
 import { useState } from "react";
 import { CheckCircle, TrendingDown, ExternalLink } from "lucide-react";
 import Link from "next/link";
+import { useIsPro } from "@/lib/use-is-pro";
 
 export default function PricingPage() {
   const { data: session } = useSession();
   const [loading, setLoading] = useState(false);
-  const isPro = (session?.user as any)?.tier === "PRO";
+  const isPro = useIsPro();
 
   async function handleUpgrade() {
     if (!session) {
@@ -121,7 +122,7 @@ export default function PricingPage() {
           ) : (
             <button
               onClick={handleUpgrade}
-              disabled={loading}
+              disabled={loading || isPro === null}
               className="w-full py-3 rounded-xl font-bold text-sm transition-all shadow-lg"
               style={{
                 background: loading ? "rgba(244,63,94,0.5)" : "linear-gradient(135deg, #f43f5e, #fb7185)",
