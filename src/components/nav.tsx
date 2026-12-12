@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { signOut } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { canSeeTrackRecord } from "@/lib/performance/visibility";
 
 interface Props {
   userEmail?: string | null;
@@ -18,6 +19,8 @@ import React, { useState } from "react";
 export function Nav({ userEmail, userName }: Props) {
   const pathname = usePathname();
   const router = useRouter();
+  const { data: session } = useSession();
+  const showTrackRecord = canSeeTrackRecord(session?.user);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
@@ -41,6 +44,12 @@ export function Nav({ userEmail, userName }: Props) {
           <NavLink href="/watchlist" active={pathname === "/watchlist"}>Watchlist</NavLink>
           <span className="nav-separator">·</span>
           <NavLink href="/popular" active={pathname === "/popular"}>Popular</NavLink>
+          {showTrackRecord && (
+            <>
+              <span className="nav-separator">·</span>
+              <NavLink href="/track-record" active={pathname === "/track-record"}>Track Record</NavLink>
+            </>
+          )}
         </div>
 
         {/* Right Auth & Search */}
@@ -107,6 +116,7 @@ export function Nav({ userEmail, userName }: Props) {
             <NavLink href="/events" active={pathname === "/events"}>Event Feed</NavLink>
             <NavLink href="/watchlist" active={pathname === "/watchlist"}>Watchlist</NavLink>
             <NavLink href="/popular" active={pathname === "/popular"}>Popular</NavLink>
+            {showTrackRecord && <NavLink href="/track-record" active={pathname === "/track-record"}>Track Record</NavLink>}
             <button
               onClick={() => {
                 setIsMobileMenuOpen(false);

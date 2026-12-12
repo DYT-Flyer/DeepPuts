@@ -7,6 +7,7 @@ import { fetchCnbcNews } from "@/lib/cnbc/rss";
 import { fetchWsjNews } from "@/lib/wsj/rss";
 import { fetchSeekingAlphaNews, fetchMarketWatchNews, fetchBenzingaNews } from "@/lib/rss/index";
 import { analyzeEvent, PROMPT_VERSION, GEMINI_MODEL } from "@/lib/gemini/analyze";
+import { updatePerformance } from "@/lib/performance/update";
 import { IngestionService } from "@/domain/ingestion/service";
 import { DeduplicationService } from "@/domain/resolution/service";
 import { AnalysisOrchestrator } from "@/domain/analysis/pipeline";
@@ -300,6 +301,14 @@ export async function runRefreshCycle(db: PrismaClient = prisma): Promise<void> 
         method: "POST",
         headers: { "x-cron-secret": process.env.CRON_SECRET },
       }).catch(err => console.error("[scheduler] Alert dispatch failed:", err));
+    }
+
+    // Track record prices. A failure here must not mark the news cycle as failed
+    try {
+      const saved = await updatePerformance(db);
+      if (saved > 0) console.log(`[scheduler] Saved ${saved} track record prices`);
+    } catch (err) {
+      console.error("[scheduler] Track record update failed:", err);
     }
   } catch (err) {
     console.error("[scheduler] Fatal error:", err);

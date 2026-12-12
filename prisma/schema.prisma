@@ -240,7 +240,8 @@ model PerformanceSnapshot {
   analysis   Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
   ticker     String
 
-  pubPrice     Float? // closing price on publishedAt date
+  entryAt      DateTime? // session used as the starting point
+  pubPrice     Float? // closing price of that session
   price1d      Float?
   price5d      Float?
   price30d     Float?
@@ -248,6 +249,7 @@ model PerformanceSnapshot {
   priceCurrent Float?
 
   spyReturn1d  Float? // SPY % return over same horizon, for relative comparison
+  spyReturn5d  Float?
   spyReturn30d Float?
   spyReturn90d Float?
 
