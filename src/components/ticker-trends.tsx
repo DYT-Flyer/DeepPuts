@@ -54,7 +54,7 @@ export function TickerTrends({ tickers, opportunityId, pubDate, assetClass }: Pr
   return (
     <div className="mt-3">
       <p className="mb-1.5" style={{ color: "var(--text-3)", fontSize: "11px" }}>
-        Price since article <span style={{ opacity: 0.75 }}>(green = fell)</span>
+        Price since article
       </p>
       <div className="grid gap-x-6 gap-y-1" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 260px), 1fr))" }}>
         {shown.map(t => <TrendRow key={t} ticker={t} perf={perf[t]} loading={loading} />)}
@@ -92,8 +92,7 @@ function TrendRow({ ticker, perf, loading }: { ticker: string; perf?: TickerPerf
 
 function Trend({ ticker, from, to, pct }: { ticker: string; from: number; to: number; pct: number }) {
   const rounded = Number(pct.toFixed(1));
-  // Bearish site: a falling price supports the thesis, so down is green
-  const color = rounded < 0 ? "#34d399" : rounded > 0 ? "#f43f5e" : "var(--text-2)";
+  const color = rounded < 0 ? "#f43f5e" : rounded > 0 ? "#34d399" : "var(--text-2)";
   const arrow = rounded < 0 ? "▼" : rounded > 0 ? "▲" : "";
   const move = rounded < 0 ? "fell" : rounded > 0 ? "rose" : "is unchanged";
   const amount = rounded === 0 ? "" : ` ${Math.abs(rounded).toFixed(1)}%`;

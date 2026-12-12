@@ -321,18 +321,15 @@ export default function OpportunityPage({ params }: { params: Promise<{ id: stri
               ) : (
                 <>
                   {/* Overall status only makes sense for one stock; with several, each row shows its own */}
-                  {perf.length === 1 && (() => {
-                    const s = STATUS_LABELS[perf[0].status];
-                    return (
+                  {perf.length === 1 && (
                       <div className="flex items-center gap-2 mb-3">
                         <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: "var(--text-3)" }}>Thesis</span>
                         <span className="text-xs px-2 py-0.5 rounded-full font-medium"
-                          style={{ background: s.bg, color: s.color, border: `1px solid ${s.color}30` }}>
-                          {s.label}
+                          style={{ background: "var(--surface-2)", color: "var(--text-2)", border: "1px solid var(--border-hover)" }}>
+                          {STATUS_LABELS[perf[0].status]}
                         </span>
                       </div>
-                    );
-                  })()}
+                  )}
 
                   <div className="space-y-2">
                     {perf.map((p) => {
@@ -344,7 +341,6 @@ export default function OpportunityPage({ params }: { params: Promise<{ id: stri
                         : perfTab === "5d" ? p.price5d
                         : perfTab === "30d" ? p.price30d
                         : p.priceCurrent;
-                      const statusInfo = STATUS_LABELS[p.status];
 
                       return (
                         <div key={p.ticker} style={{ display: "flex", alignItems: "center", gap: "10px" }}>
@@ -362,21 +358,21 @@ export default function OpportunityPage({ params }: { params: Promise<{ id: stri
                             {currentPrice !== null ? `$${currentPrice.toFixed(2)}` : "—"}
                           </span>
                           {pctChange !== null ? (
-                            <span className="text-xs font-mono font-semibold" style={{ color: pctChange < 0 ? "#34d399" : "#f43f5e" }}>
+                            <span className="text-xs font-mono font-semibold" style={{ color: pctChange < 0 ? "#f43f5e" : pctChange > 0 ? "#34d399" : "var(--text-2)" }}>
                               {pctChange > 0 ? "+" : ""}{pctChange.toFixed(1)}%
                             </span>
                           ) : (
                             <span className="text-xs font-mono" style={{ color: "var(--text-3)" }}>—</span>
                           )}
-                          <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: statusInfo.bg, color: statusInfo.color, fontSize: "10px" }}>
-                            {statusInfo.label}
+                          <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: "var(--surface-2)", color: "var(--text-2)", border: "1px solid var(--border-hover)", fontSize: "10px" }}>
+                            {STATUS_LABELS[p.status]}
                           </span>
                         </div>
                       );
                     })}
                   </div>
                   <p className="text-xs mt-3" style={{ color: "#555" }}>
-                    Bear confirmed = price ↓ (green) &nbsp;·&nbsp; Bear wrong = price ↑ (red)
+                    Confirmed = price fell more than 15% &nbsp;·&nbsp; Invalidated = price rose more than 15%
                   </p>
                 </>
               )}

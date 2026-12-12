@@ -19,10 +19,10 @@ export function computeThesisStatus(
   return "pending";
 }
 
-export const STATUS_LABELS: Record<ThesisStatus, { label: string; color: string; bg: string }> = {
-  confirmed:   { label: "Confirmed",   color: "#34d399", bg: "rgba(52,211,153,0.1)"  },
-  invalidated: { label: "Invalidated", color: "#f43f5e", bg: "rgba(244,63,94,0.1)"   },
-  mixed:       { label: "Mixed",       color: "#f59e0b", bg: "rgba(245,158,11,0.1)"  },
-  pending:     { label: "Pending",     color: "#666",    bg: "rgba(255,255,255,0.04)" },
-  expired:     { label: "Expired",     color: "#444",    bg: "rgba(255,255,255,0.03)" },
+export const STATUS_LABELS: Record<ThesisStatus, string> = {
+  confirmed: "Confirmed",
+  invalidated: "Invalidated",
+  mixed: "Mixed",
+  pending: "Pending",
+  expired: "Expired",
 };
