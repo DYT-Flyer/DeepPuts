@@ -31,7 +31,7 @@ interface NotifPrefs {
 }
 
 export default function ProfilePage() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const router = useRouter();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -45,7 +45,8 @@ export default function ProfilePage() {
   const isPro = useIsPro();
 
   useEffect(() => {
-    if (!session) { router.push("/login"); return; }
+    if (status === "loading") return; // session not known yet, e.g. on refresh
+    if (status === "unauthenticated") { router.push("/login"); return; }
     Promise.all([
       fetch("/api/profile").then(r => r.json()),
       fetch("/api/user/notifications").then(r => r.json()),
@@ -54,7 +55,7 @@ export default function ProfilePage() {
       setName(profileData.name || "");
       if (!notifData.error) setNotifPrefs(notifData);
     }).finally(() => setLoading(false));
-  }, [session, router]);
+  }, [status, router]);
 
   async function saveName(e: React.FormEvent) {
     e.preventDefault();
