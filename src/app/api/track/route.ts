@@ -1,30 +1,51 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { cleanPath, clientIp, dailyVisitorHash, isBotAgent, referrerHost } from "@/lib/traffic";
+
+const ok = () => new NextResponse(null, { status: 204 });
 
 export async function POST(req: Request) {
+  // Only count views sent by our own pages, not posts from other sites or scripts
+  const site = req.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin") return ok();
+
+  const body = await req.json().catch(() => null) as { path?: unknown; referrer?: unknown } | null;
+  const path = cleanPath(body?.path);
+  if (!path) return NextResponse.json({ error: "Invalid path" }, { status: 400 });
+
+  const ip = clientIp(req.headers);
+  if (!checkRateLimit(`track:${ip}`, 60, 60_000)) return ok();
+
+  const session = await auth();
+  if ((session?.user as { role?: string } | undefined)?.role === "admin") return ok(); // your own visits
+
+  const userAgent = req.headers.get("user-agent")?.slice(0, 500) || null;
+  const isBot = isBotAgent(userAgent);
+  const visitorHash = isBot ? null : dailyVisitorHash(ip, userAgent ?? "");
+
   try {
-    const body = await req.json();
-    const { path } = body;
-
-    if (!path) {
-      return NextResponse.json({ error: "Path is required" }, { status: 400 });
+    // A refresh or a double render within a few seconds is one view
+    if (visitorHash) {
+      const recent = await prisma.pageView.findFirst({
+        where: { visitorHash, path, createdAt: { gte: new Date(Date.now() - 10_000) } },
+        select: { id: true },
+      });
+      if (recent) return ok();
     }
-
-    const session = await auth();
-    const userAgent = req.headers.get("user-agent") || undefined;
-
-    // Log the page view asynchronously without awaiting to avoid blocking response
-    prisma.pageView.create({
+    await prisma.pageView.create({
       data: {
         path,
         userAgent,
         userId: session?.user?.id || null,
+        visitorHash,
+        isBot,
+        referrer: referrerHost(body?.referrer, req.headers.get("host")),
       },
-    }).catch(console.error);
-
-    return NextResponse.json({ success: true });
+    });
   } catch (error) {
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    console.error("[api/track] could not save page view:", error);
   }
+  return ok();
 }

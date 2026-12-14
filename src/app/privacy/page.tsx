@@ -21,7 +21,7 @@ export default function PrivacyPolicy() {
       <main className="max-w-3xl mx-auto px-6 py-12">
         <div className="mb-10">
           <h1 className="text-3xl font-bold tracking-tight mb-2" style={{ color: "var(--text)" }}>Privacy Policy</h1>
-          <p className="text-sm" style={{ color: "var(--text-3)" }}>Last updated: June 2026</p>
+          <p className="text-sm" style={{ color: "var(--text-3)" }}>Last updated: December 2026</p>
         </div>
 
         <div className="space-y-8 text-sm leading-relaxed" style={{ color: "var(--text-2)" }}>
@@ -97,6 +97,7 @@ export default function PrivacyPolicy() {
           <section>
             <h2 className="text-base font-semibold mb-3" style={{ color: "var(--text)" }}>6. Cookies and Sessions</h2>
             <p>We use session cookies to maintain your authenticated state. No advertising or tracking cookies are used. Session data is cleared when you sign out.</p>
+            <p className="mt-3">To count visitors without cookies, we combine your IP address and browser type into an anonymous code that changes every day. We store only that code, never your IP address, and it can&apos;t be traced back to you or linked across days.</p>
           </section>
 
           <section>

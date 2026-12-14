@@ -419,8 +419,14 @@ model PageView {
   path      String
   userAgent String?
   userId    String?
+  /// Anonymous, changes every day (no cookie): one person counts once per day
+  visitorHash String?
+  isBot       Boolean  @default(false)
+  /// The site the visitor came from, e.g. "google.com", on their first page only
+  referrer    String?
   createdAt DateTime @default(now())
 
   @@index([createdAt])
   @@index([path])
+  @@index([isBot, createdAt])
 }
