@@ -12,9 +12,14 @@ export async function GET(req: NextRequest) {
   const limit = parseInt(searchParams.get("limit") || "50", 10);
   const offset = parseOffset(searchParams.get("offset"));
   const assetClass = searchParams.get("assetClass");
+  // 1 (or nothing) shows every event, scored or not; higher shows only events scored at least that
+  const minScore = Math.min(10, Math.max(1, parseInt(searchParams.get("minScore") || "1", 10) || 1));
 
   const events = await prisma.rawEvent.findMany({
-    where: assetClass ? { assetClass } : undefined,
+    where: {
+      ...(assetClass ? { assetClass } : {}),
+      ...(minScore > 1 ? { canonicalEvent: { analysis: { convictionScore: { gte: minScore } } } } : {}),
+    },
     include: { canonicalEvent: { include: { analysis: true } } },
     orderBy: { publishedAt: "desc" },
     take: Math.min(limit, 100),
