@@ -17,7 +17,8 @@ export async function GET(
 
   const analyses = await prisma.analysis.findMany({
     where: {
-      affectedTickers: { contains: upper },
+      // Quoted, so "U" matches only U and not every list with a U in it
+      affectedTickers: { contains: JSON.stringify(upper) },
     },
     select: {
       id: true,

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { TrendingDown } from "lucide-react";
 
-export const metadata = { title: "Privacy Policy" };
+export const metadata = { title: "Privacy Policy", alternates: { canonical: "/privacy" } };
 
 export default function PrivacyPolicy() {
   return (

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { TrendingDown } from "lucide-react";
 
-export const metadata = { title: "Terms of Service" };
+export const metadata = { title: "Terms of Service", alternates: { canonical: "/tos" } };
 
 export default function TermsOfService() {
   return (
