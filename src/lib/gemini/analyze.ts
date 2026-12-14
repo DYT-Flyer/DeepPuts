@@ -5,7 +5,7 @@ import type { PriceAnomaly } from "@/lib/yahoo/aggregates";
 import { Type } from "@google/genai";
 
 export const PROMPT_VERSION = "v3.0-gemini";
-export const GEMINI_MODEL = "gemini-3.7-flash";
+export const GEMINI_MODEL = "gemini-3.8-flash";
 
 // Initial scores at or above this trigger a research pass to fill gaps in the
 // "why" before the score is trusted — e.g. an exec departure could be a
