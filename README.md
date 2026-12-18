@@ -1,6 +1,7 @@
 # DeepPuts
 
-https://www.deepputs.com \n
+https://www.deepputs.com
+
 DeepPuts is an AI-powered financial intelligence dashboard designed specifically for identifying bearish market signals and shorting opportunities.
 
 ## Overview
